@@ -1,1 +1,1 @@
-# mini-siem
+# Mini-SIEM — a homemade SIEM in Python
