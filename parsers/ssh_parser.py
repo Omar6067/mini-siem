@@ -1,7 +1,4 @@
-
-
 import re
-
 
 SSH_PATTERN = re.compile(
     r"sshd\[\d+\]: "
