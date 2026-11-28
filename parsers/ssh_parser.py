@@ -1,11 +1,4 @@
-"""Parse SSH login events out of raw syslog lines.
 
-Example input (one line of logs/raw.log):
-    2026-11-28T16:19:14 | 192.168.108.20 | <38>sshd[5301]: Failed password for root from 192.168.108.10 port 58108 ssh2
-
-Example output:
-    {"event": "ssh_failed", "user": "root", "src_ip": "192.168.108.10", "port": 58108}
-"""
 
 import re
 
