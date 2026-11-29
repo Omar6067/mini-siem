@@ -18,7 +18,9 @@ LOG_FILE = LOG_DIR / "raw.log"
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from parsers.ssh_parser import parse_ssh_line
-from storage.database import DB_PATH, init_db, save_event
+from parsers.repeat_parser import parse_repeat_line
+from storage.database import DB_PATH, init_db, save_event, save_alert
+from detection.engine import load_rules, check_event
 
 
 def main():
@@ -52,7 +54,13 @@ def main():
 
     db = init_db()
     print(f"[*] Saving security events to {DB_PATH}")
+
+    rules = load_rules()
+    print(f"[*] Loaded {len(rules)} detection rule(s): "
+          + ", ".join(r["id"] for r in rules))
     print("[*] Press Ctrl+C to stop.\n")
+
+    last_event_by_host = {}
 
 
     with open(LOG_FILE, "a", encoding="utf-8") as log_file:
@@ -80,11 +88,24 @@ def main():
                 log_file.write(line + "\n")
                 log_file.flush()
 
-                event = parse_ssh_line(message)
-                if event:
+                repeat_times = parse_repeat_line(message)
+                if repeat_times:
+                    last_event = last_event_by_host.get(sender_ip)
+                    events = [last_event] * repeat_times if last_event else []
+                else:
+                    event = parse_ssh_line(message)
+                    last_event_by_host[sender_ip] = event
+                    events = [event] if event else []
+
+                for event in events:
                     save_event(db, event, received_at, sender_ip, message)
                     print(f"    [+] saved {event['event']} user={event['user']} "
                           f"from {event['src_ip']}")
+
+                    for alert in check_event(db, rules, event, received_at, sender_ip):
+                        save_alert(db, alert)
+                        print(f"\n    [ALERT] [{alert['severity']}] [{alert['mitre']}] "
+                              f"{alert['message']}\n")
 
         except KeyboardInterrupt:
 

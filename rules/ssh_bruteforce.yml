@@ -1,0 +1,9 @@
+id: ssh_bruteforce
+name: SSH brute force
+description: Many failed SSH logins from the same IP in a short time
+mitre: T1110
+severity: high
+event: ssh_failed
+group_by: src_ip
+threshold: 5
+window_seconds: 60
