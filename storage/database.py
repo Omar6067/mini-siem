@@ -55,5 +55,5 @@ if __name__ == "__main__":
     print(f"[*] {DB_PATH} - showing {len(rows)} most recent events\n")
     for row in rows:
         print(f"{row['received_at']}  {row['host']:<15} {row['event']:<13} "
-              f"user={row['user']:<10} from {row['src_ip']}:{row['port']}")
+              f"user={row['user'] or '-':<10} from {row['src_ip'] or '-'}:{row['port'] or '-'}")
     conn.close()
