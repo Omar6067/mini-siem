@@ -1,0 +1,11 @@
+id: ssh_fail_then_success
+name: SSH login success after failures
+description: An IP failed several SSH logins and then got in
+mitre: T1110, T1078
+severity: critical
+type: sequence
+preceded_by: ssh_failed
+event: ssh_accepted
+group_by: src_ip
+threshold: 3
+window_seconds: 300

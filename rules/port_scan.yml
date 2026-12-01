@@ -1,0 +1,10 @@
+id: port_scan
+name: Port scan
+description: One IP tried to connect to many different ports in a short time
+mitre: T1046
+severity: medium
+event: connection_attempt
+group_by: src_ip
+count_distinct: port
+threshold: 20
+window_seconds: 10

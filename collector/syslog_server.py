@@ -18,6 +18,7 @@ LOG_FILE = LOG_DIR / "raw.log"
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from parsers.ssh_parser import parse_ssh_line
+from parsers.firewall_parser import parse_firewall_line
 from parsers.repeat_parser import parse_repeat_line
 from storage.database import DB_PATH, init_db, save_event, save_alert
 from detection.engine import load_rules, check_event
@@ -47,6 +48,7 @@ def main():
         sys.exit(1)
 
 
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)
     sock.settimeout(1.0)
 
     print(f"[*] Syslog collector listening on UDP {HOST}:{PORT}")
@@ -93,14 +95,14 @@ def main():
                     last_event = last_event_by_host.get(sender_ip)
                     events = [last_event] * repeat_times if last_event else []
                 else:
-                    event = parse_ssh_line(message)
+                    event = parse_ssh_line(message) or parse_firewall_line(message)
                     last_event_by_host[sender_ip] = event
                     events = [event] if event else []
 
                 for event in events:
                     save_event(db, event, received_at, sender_ip, message)
-                    print(f"    [+] saved {event['event']} user={event['user']} "
-                          f"from {event['src_ip']}")
+                    print(f"    [+] saved {event['event']} user={event.get('user') or '-'} "
+                          f"from {event['src_ip']} port={event['port']}")
 
                     for alert in check_event(db, rules, event, received_at, sender_ip):
                         save_alert(db, alert)
